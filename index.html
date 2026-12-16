@@ -143,7 +143,9 @@ button:focus-visible{outline:2px solid #fff}
       <li>Herkese 13 kart dağıtılır. Kim büyük kartı atarsa eli o alır, koz her rengi keser.</li>
       <li>Yerdeki renkten varsa onu atmak zorundasın, yükseltebiliyorsan yükseltmelisin.</li>
       <li>O renk yoksa koz atmalısın. Koz yere düşmeden kozla başlanamaz.</li>
-      <li>Sözünü tutarsan aldığın el × 10 puan, batarsan sözün × 10 eksi.</li>
+      <li>İhaleli ve Eşli: sözünü tutarsan aldığın el × 10 puan.</li>
+      <li>Koz Maça: sözünü tutarsan sözün × 10, fazladan her el 1 puan. 3 deyip 5 alırsan 32.</li>
+      <li>Batarsan sözün × 10 eksi.</li>
       <li>Oynayabileceğin kartlar yukarı kalkar, tıklayıp at. Klavyede Tab ile seç, Enter ile at.</li>
     </ul>
   </details>
@@ -231,6 +233,8 @@ function botBidIhale(p,cur,holder){
   if(G.mode==='esli'&&holder===(p+2)%4)return 0;
   const h=G.hands[p];let e=est(h,bestTrump(h));if(G.mode==='esli')e+=2;
   return Math.floor(e)>=cur+1&&cur<13?cur+1:0;}
+// Koz Maça sözü: batmak fazla elden çok daha pahalı, o yüzden tahminin yarım el altı (ölçümle seçildi)
+const botBidKoz=h=>Math.max(1,Math.round(est(h,0)-.5));
 const lowest=a=>a.slice().sort((x,y)=>(x.s===G.trump)-(y.s===G.trump)||x.r-y.r)[0];
 // Dost: eşli modda karşıdaki; ihalelide ihaleyi almayan üç kişi birbirinin dostu (ihaleyi batırmak için)
 const ally=(p,q)=>p===q||(G.mode==='esli'&&q===(p+2)%4)
@@ -369,7 +373,7 @@ async function round(rs){let lead,t0=0;
   if(!rs)G.dealer=(G.dealer+1)%4;lead=(G.dealer+1)%4;msg('');saveGame({phase:'bid',hands:G.hands});G.anim=true;render();G.anim=false;sfx('deal');await sleep(900);
   if(G.mode==='koz'){G.trump=0;
     for(let k=0;k<4;k++){const p=(lead+k)%4;G.turn=p;render();
-      G.bids[p]=p===0?await askBid(1,13,false,'Koz maça: kaç el alırsın?'):(await sleep(500),Math.max(1,Math.round(est(G.hands[p],0))));}
+      G.bids[p]=p===0?await askBid(1,13,false,'Koz maça: kaç el alırsın?'):(await sleep(500),botBidKoz(G.hands[p]));}
   }else{await auction(lead);lead=G.bidder;}}
   for(let t=t0;t<13;t++){
     saveGame({phase:'play',t,lead,hands:G.hands,taken:G.taken,bids:G.bids,trump:G.trump,bidder:G.bidder,bid:G.bid,broken:G.broken,played:G.played,void:G.void});
@@ -385,9 +389,9 @@ async function round(rs){let lead,t0=0;
     const w=winner(G.trick,G.trump).p;G.taken[w]++;G.turn=null;G.collect=w;msg(`${names()[w]} eli aldı`);if(w===0||(G.mode==='esli'&&w===2))sfx('win');render();G.last=G.trick.slice();G.lastW=w;$('lastBtn').hidden=false;await sleep(1100);G.collect=null;lead=w;}
   G.trick=[];const add=score();render();return add;}
 
-// Puan (×10): söz/ihale tutarsa alınan el ×10, batarsa −söz ×10; ihalede diğerleri aldığı el ×10
+// Koz Maça: söz tutarsa söz ×10 + fazla her el 1 (yoksa hep 1 demek en kârlısı olur). İhaleli/Eşli: tutarsa alınan el ×10, diğerleri aldığı el ×10. Batan: −söz ×10
 function score(){const t=G.taken,add=[0,0,0,0];
-  if(G.mode==='koz')for(let p=0;p<4;p++)add[p]=t[p]>=G.bids[p]?t[p]*10:-G.bids[p]*10;
+  if(G.mode==='koz')for(let p=0;p<4;p++)add[p]=t[p]>=G.bids[p]?G.bids[p]*10+t[p]-G.bids[p]:-G.bids[p]*10;
   else if(G.mode==='ihale')for(let p=0;p<4;p++)add[p]=p!==G.bidder?t[p]*10:t[p]>=G.bid?t[p]*10:-G.bid*10;
   else{const team=p=>t[p]+t[(p+2)%4],bt=G.bidder%2;
     for(let p=0;p<4;p++)add[p]=p%2!==bt?team(p)*10:team(p)>=G.bid?team(p)*10:-G.bid*10;}
@@ -439,6 +443,7 @@ document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(loadGame()&&!con
   console.assert(legal([C(0,14),C(1,2)],[],0,false).length===1,'koz açılmadan kozla başlanmaz');
   console.assert(winner([{p:0,c:C(1,14)},{p:1,c:C(0,2)}],0).p===1,'koz alır');
   G.mode='esli';G.taken=[3,1,4,5];G.bidder=0;G.bid=7;const a=score();console.assert(a[0]===70&&a[2]===70&&a[1]===60,'eşli puan');
+  G.mode='koz';G.taken=[5,2,1,5];G.bids=[3,3,1,5];console.assert(score().join()==='32,-30,10,50','koz maça puan');
   // bot: son oyuncu en ucuz kazananı oynar; eşi kesin alıyorsa küçük atar
   Object.assign(G,{mode:'ihale',trump:0,played:[],void:[0,1,2,3].map(()=>[0,0,0,0])});
   G.trick=[{p:0,c:C(1,10)},{p:1,c:C(1,3)},{p:2,c:C(1,4)}];G.hands[3]=[C(1,11),C(1,14),C(2,2)];
@@ -447,7 +452,7 @@ document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(loadGame()&&!con
   console.assert(botPlay(2,G.hands[2]).r===2,'eş alırken küçük at');
   G.mode='ihale';G.bidder=1;console.assert(botPlay(2,G.hands[2]).r===2,'ihalede ihaleye karşı olan dost');G.bidder=null;
   G.trick=[];G.hands[3]=[];G.hands[2]=[];
-  G.mode=null;G.scores=[0,0,0,0];G.taken=[0,0,0,0];G.bidder=null;G.bid=null;})();
+  G.mode=null;G.scores=[0,0,0,0];G.taken=[0,0,0,0];G.bids=[null,null,null,null];G.bidder=null;G.bid=null;})();
 start();
 </script>
 </body>
