@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% 45%,#1b7a4b 0,var(--felt) 45%,#062417 100%);color:var(--ink);min-height:100vh}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 30% 30%,#ffffff06 0 1px,transparent 1px 3px)}
-#table{display:grid;grid-template-areas:". top ." "left mid right" ". bottom .";grid-template-columns:1fr 2.2fr 1fr;grid-template-rows:auto 1fr auto;min-height:100vh;min-height:100dvh;gap:8px;padding:12px 16px}
+#table{display:grid;grid-template-areas:"top top top" "left mid right" "bottom bottom bottom";grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;min-height:100vh;min-height:100dvh;gap:8px;padding:12px 16px}
 .seat{text-align:center}
 #s0{grid-area:bottom}#s1{grid-area:right;align-self:center}#s2{grid-area:top}#s3{grid-area:left;align-self:center}
 #mid{grid-area:mid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
@@ -29,7 +29,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:re
 .c .face{position:absolute;inset:6% 22%;border:1px solid currentColor;border-radius:3px;overflow:hidden;display:flex}
 .c .face svg{width:100%;height:100%}
 .c.ok{cursor:pointer;transform:translateY(-10px);box-shadow:0 8px 16px #0007,0 0 0 2px var(--gold)}
-.c.ok:hover{transform:translateY(-22px)}
+.c.ok:hover,.c.ok:focus-visible{transform:translateY(-22px)}
+.c.ok:focus-visible{outline:3px solid #fff;z-index:2}
 .c.no{filter:brightness(.55)}
 .backs .c{width:28px;height:40px;margin-left:-19px;border:2px solid #f3e9d2;background:radial-gradient(circle,#c0485a 0 16%,transparent 17%),repeating-linear-gradient(45deg,#7a1f2b 0 4px,#93303d 4px 8px)}
 .backs .c:first-child{margin-left:0}
@@ -105,7 +106,7 @@ button:focus-visible{outline:2px solid #fff}
 .seg button.on{background:var(--gold);color:#222}
 /* telefon: elindeki 13 kart tek sıraya sığar, yan oyuncular küçülür */
 @media (max-width:600px){
-  #table{grid-template-columns:.6fr 2fr .6fr;padding:8px;gap:4px}
+  #table{grid-template-columns:minmax(0,.6fr) minmax(0,2fr) minmax(0,.6fr);padding:60px 8px 8px;gap:4px} /* üst boşluk: düğmeler ve koz rozeti */
   .hand{flex-wrap:nowrap}
   .c{width:42px;height:60px;font-size:13px;margin-left:min(-10px,calc((100vw - 74px)/12 - 42px))}
   .c .big{font-size:18px}
@@ -114,6 +115,10 @@ button:focus-visible{outline:2px solid #fff}
   .name{padding:2px 8px;font-size:14px}
   #trick{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,62px)}
   #trick .c{width:42px;height:60px}
+  /* kısa ekran: boşluklar kısılır, söz/koz sorulurken boş masa yer kaplamaz */
+  .hand{margin-top:2px}#s2 .hand,#s1 .hand,#s3 .hand{padding-top:2px}
+  #mid{gap:4px}#trick{padding:2px}
+  #trick:has(~ #panel:not(:empty)){display:none}
   button{padding:8px 10px}}
 </style>
 </head>
@@ -139,11 +144,12 @@ button:focus-visible{outline:2px solid #fff}
       <li>Yerdeki renkten varsa onu atmak zorundasın, yükseltebiliyorsan yükseltmelisin.</li>
       <li>O renk yoksa koz atmalısın. Koz yere düşmeden kozla başlanamaz.</li>
       <li>Sözünü tutarsan aldığın el × 10 puan, batarsan sözün × 10 eksi.</li>
-      <li>Oynayabileceğin kartlar yukarı kalkar, tıklayıp at.</li>
+      <li>Oynayabileceğin kartlar yukarı kalkar, tıklayıp at. Klavyede Tab ile seç, Enter ile at.</li>
     </ul>
   </details>
 </div>
 <div id="bar">
+  <button id="homeBtn" hidden title="Ana sayfa" aria-label="Ana sayfa">🏠</button>
   <button id="hintBtn" hidden title="İpucu" aria-label="İpucu">💡</button>
   <button id="lastBtn" hidden title="Son eli gör" aria-label="Son eli gör">↺</button>
   <button id="mute" aria-label="Sesi aç/kapat">🔊</button>
@@ -160,6 +166,7 @@ button:focus-visible{outline:2px solid #fff}
 </div>
 <script>
 const S=['♠','♥','♦','♣'], R={11:'J',12:'Q',13:'K',14:'A'};
+const SN=['Maça','Kupa','Karo','Sinek'],RN={11:'Vale',12:'Kız',13:'Papaz',14:'As'}; // ekran okuyucu için
 const MODES={ihale:'İhaleli',koz:'Koz Maça',esli:'Eşli (ihaleli)'};
 const $=id=>document.getElementById(id);
 // ---- ayarlar: zorluk (botun rastgele oynama oranı) ve oyun hızı ----
@@ -262,8 +269,11 @@ function botPlay(p,opts){const h=G.hands[p],T=G.trump,n=G.trick.length;
 const botMove=(p,opts)=>Math.random()<RAND[OPT.diff]?opts[Math.random()*opts.length|0]:botPlay(p,opts);
 
 // ---- oyuncu girişi ----
+// klavyeyle oynayan için sıradaki seçeneğe odaklan (ekran yeniden çizilince odak kaybolur)
+let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
+const focusKb=sel=>{if(kb)document.querySelector(sel)?.focus();};
 function panel(html,on){const el=$('panel');el.innerHTML=html;
-  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.innerHTML='';on(b);});}
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.innerHTML='';on(b);});focusKb('#panel button');}
 const askBid=(min,max,canPass,label)=>new Promise(res=>{let h=`<div>${label}</div>`;
   for(let i=min;i<=max;i++)h+=`<button data-v="${i}">${i}</button>`;
   if(canPass)h+='<button data-v="0">Pas</button>';panel(h,b=>res(+b.dataset.v));});
@@ -271,12 +281,14 @@ const askTrump=()=>new Promise(res=>{let h='<div>Kozu seç</div>';
   S.forEach((s,i)=>h+=`<button data-v="${i}" style="font-size:20px;${i===1||i===2?'color:#c0392b':''}">${s}</button>`);
   panel(h,b=>res(+b.dataset.v));});
 const askCard=opts=>new Promise(res=>{sfx('turn');G.legal=opts;$('hintBtn').hidden=false;
-  G.pick=c=>{G.legal=null;G.pick=null;G.hint=null;$('hintBtn').hidden=true;res(c);};render();});
-$('hintBtn').onclick=()=>{if(G.legal){G.hint=botPlay(0,G.legal);render();}};
+  G.pick=c=>{G.legal=null;G.pick=null;G.hint=null;$('hintBtn').hidden=true;res(c);};render();focusKb('#s0 .ok');});
+$('hintBtn').onclick=()=>{if(G.legal){G.hint=botPlay(0,G.legal);render();focusKb('#s0 .hint');}};
 $('lastBtn').onclick=()=>{const pop=$('lastPop');if(!pop.hidden||!G.last){pop.hidden=true;return;}
   pop.innerHTML='';G.last.forEach(t=>{const el=cardEl(t.c);el.style.gridArea='t'+t.p;if(t.p===G.lastW)el.classList.add('best');pop.appendChild(el);});
   pop.hidden=false;};
 $('lastPop').onclick=()=>$('lastPop').hidden=true;
+// sayfayı yenilemek süren oyun akışını da durdurur; kayıttan "Devam Et" ile dönülür
+$('homeBtn').onclick=()=>{if(!$('over').hidden||loadGame()||confirm('Oyun kaydedilemedi, çıkarsan kaybolur. Çıkılsın mı?'))location.reload();};
 const msg=t=>$('msg').textContent=t;
 
 // ---- ekran ----
@@ -305,7 +317,10 @@ function render(){const N=names();
     G.hands[p].forEach((c,i)=>{
       const el=p?Object.assign(document.createElement('div'),{className:'c'}):cardEl(c);
       if(G.anim){el.classList.add('deal');el.style.setProperty('--i',i);}
-      if(!p&&G.legal){if(G.legal.includes(c)){el.classList.add('ok');if(G.hint===c)el.classList.add('hint');el.onclick=()=>{G.from=el.getBoundingClientRect();G.pick(c);};}else el.classList.add('no');}
+      if(!p&&G.legal){if(G.legal.includes(c)){el.classList.add('ok');if(G.hint===c)el.classList.add('hint');
+        el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',SN[c.s]+' '+(RN[c.r]||c.r));
+        el.onclick=()=>{G.from=el.getBoundingClientRect();G.pick(c);};
+        el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();el.click();}};}else el.classList.add('no');}
       hd.appendChild(el);});}
   // masadaki kartlar yeniden çizilmez, yoksa uçuş animasyonu yarıda kesilir
   const tr=$('trick');if(!G.trick.length)tr.innerHTML='';
@@ -337,7 +352,7 @@ async function auction(start){
   G.trump=who===0?await askTrump():bestTrump(G.hands[who]);
   msg(`${names()[who]} ${cur} ile aldı, koz ${S[G.trump]}`);render();await sleep(900);}
 
-// ---- kayıt: her turun (4 kart) başında durum saklanır; sayfa kapanırsa o turun başından devam edilir ----
+// ---- kayıt: dağıtımdan sonra ve her turun (4 kart) başında durum saklanır; kapanırsa aynı kartlarla ihalenin ya da o turun başından devam edilir ----
 const SAVE='batak-save';
 function saveGame(extra){try{localStorage.setItem(SAVE,JSON.stringify(
   {mode:G.mode,scores:G.scores,hist:G.hist,hand:G.hand,dealer:G.dealer,...extra},(k,v)=>k==='_el'||k==='_p'?undefined:v));}catch{}}
@@ -345,13 +360,13 @@ function loadGame(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&
 const clearSave=()=>{try{localStorage.removeItem(SAVE);}catch{}};
 
 async function round(rs){let lead,t0=0;
-  if(rs){Object.assign(G,{hands:rs.hands,taken:rs.taken,bids:rs.bids,trump:rs.trump,bidder:rs.bidder,bid:rs.bid,
+  if(rs?.phase==='play'){Object.assign(G,{hands:rs.hands,taken:rs.taken,bids:rs.bids,trump:rs.trump,bidder:rs.bidder,bid:rs.bid,
       broken:rs.broken,played:rs.played,void:rs.void,trick:[],turn:null});lead=rs.lead;t0=rs.t;
     msg('Oyun kaldığı yerden devam ediyor');G.anim=true;render();G.anim=false;sfx('deal');await sleep(900);
   }else{
-  const d=deck();G.hands=[0,1,2,3].map(i=>sortH(d.slice(i*13,i*13+13)));
+  const d=deck();G.hands=rs?rs.hands:[0,1,2,3].map(i=>sortH(d.slice(i*13,i*13+13)));
   Object.assign(G,{taken:[0,0,0,0],bids:[null,null,null,null],trump:null,bidder:null,bid:null,trick:[],broken:false,played:[],void:[0,1,2,3].map(()=>[0,0,0,0])});
-  G.dealer=(G.dealer+1)%4;lead=(G.dealer+1)%4;msg('');G.anim=true;render();G.anim=false;sfx('deal');await sleep(900);
+  if(!rs)G.dealer=(G.dealer+1)%4;lead=(G.dealer+1)%4;msg('');saveGame({phase:'bid',hands:G.hands});G.anim=true;render();G.anim=false;sfx('deal');await sleep(900);
   if(G.mode==='koz'){G.trump=0;
     for(let k=0;k<4;k++){const p=(lead+k)%4;G.turn=p;render();
       G.bids[p]=p===0?await askBid(1,13,false,'Koz maça: kaç el alırsın?'):(await sleep(500),Math.max(1,Math.round(est(G.hands[p],0))));}
@@ -390,12 +405,12 @@ function showTable(last){const N=names(),o=$('over');
     title=me?(G.mode==='esli'?'🏆 Takımınız kazandı!':'🏆 Kazandın!'):`${ws.map(p=>N[p]).join(' & ')} kazandı`;sfx(me?'end':'fail');}
   o.querySelector('h2').textContent=title;
   o.querySelector('.btns').innerHTML=(last?'<button data-v="y">Yeni Oyun</button>':'<button data-v="n">Sonraki El</button>')+'<button data-v="m">Ana Sayfa</button>';
-  o.hidden=false;
+  o.hidden=false;focusKb('#over .btns button');
   return new Promise(res=>o.querySelectorAll('.btns button').forEach(b=>b.onclick=()=>{o.hidden=true;res(b.dataset.v);}));}
 
-async function game(res){if(!res){G.hist=[];G.scores=[0,0,0,0];clearSave();}
+async function game(res){$('homeBtn').hidden=false;if(!res){G.hist=[];G.scores=[0,0,0,0];clearSave();}
   for(G.hand=res?res.hand:1;G.hand<=HANDS;G.hand++){
-    const add=await round(res&&res.phase==='play'?res:null);res=null;
+    const add=await round(res&&res.phase!=='next'?res:null);res=null;
     G.hist.push({bids:[...G.bids],taken:[...G.taken],add});
     const last=G.hand===HANDS;
     if(last)clearSave();else saveGame({phase:'next',hand:G.hand+1}); // eller arasında: sonraki el yeni dağıtımla başlar
@@ -403,7 +418,7 @@ async function game(res){if(!res){G.hist=[];G.scores=[0,0,0,0];clearSave();}
     if(v==='m')return start();
     if(v==='y')return game();}}
 function start(){G.scores=[0,0,0,0];G.mode=null;G.trump=null;G.last=null;
-  ['lastBtn','hintBtn','lastPop'].forEach(id=>$(id).hidden=true);
+  ['homeBtn','lastBtn','hintBtn','lastPop'].forEach(id=>$(id).hidden=true);
   const s=loadGame(),rb=$('resume');rb.hidden=!s;
   if(s)rb.innerHTML=`▶ Devam Et<small>${MODES[s.mode]} · El ${s.hand}/${HANDS} · Puanın ${s.scores[0]}</small>`;G.hands=[[],[],[],[]];G.trick=[];render();$('over').hidden=true;$('intro').hidden=false;}
 [[0,14],[1,13],[2,12],[3,11],[0,10]].forEach(([s,r],i)=>{const el=cardEl({s,r});
@@ -414,7 +429,8 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{OPT[b.parentE
 syncOpts();
 $('resume').onclick=()=>{const s=loadGame();if(!s)return start();
   Object.assign(G,{mode:s.mode,scores:s.scores,hist:s.hist||[],dealer:s.dealer});$('intro').hidden=true;game(s);};
-document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{$('intro').hidden=true;G.mode=b.dataset.v;game();});
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(loadGame()&&!confirm('Kayıtlı oyunun silinecek. Yeni oyun başlasın mı?'))return;
+  $('intro').hidden=true;G.mode=b.dataset.v;game();});
 
 // ---- kendi kendine test (konsolda hata yoksa kurallar sağlam) ----
 (function selfTest(){const C=(s,r)=>({s,r});const tr=[{p:1,c:C(1,10)}];
