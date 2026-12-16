@@ -21,10 +21,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:re
 .c{position:relative;isolation:isolate;flex:none;width:var(--w);height:calc(var(--w)*1.42);background:linear-gradient(150deg,#fffefb,#fbf8ee 55%,#f1ebda);border-radius:calc(var(--w)*.07);color:#17171a;box-shadow:0 0 0 .5px #0005,inset 0 0 0 1px #fff9,0 1px 1px #0004,0 4px 9px #0005;margin-left:calc(var(--w)*-.36);user-select:none;transition:transform .15s,box-shadow .15s,filter .2s;font-family:Georgia,'Times New Roman',serif;font-size:calc(var(--w)*.25)}
 .c:first-child{margin-left:0}
 .c.red{color:#c5161d}
-.c .ix{position:absolute;z-index:1;top:3.5%;left:2%;width:.8em;display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:700;font-variant-numeric:lining-nums}
-.c .ix b{letter-spacing:-.1em;margin-right:-.1em;white-space:nowrap}
+.c .ix{position:absolute;z-index:1;top:3.5%;left:1%;width:1em;display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:700;font-variant-numeric:lining-nums}
+.c .ix b{letter-spacing:-.14em;margin-right:.14em;white-space:nowrap}
 .c .ix svg{width:.68em;height:.68em;margin-top:.08em}
-.c .ix.bot{top:auto;left:auto;bottom:3.5%;right:2%;transform:rotate(180deg)}
+.c .ix.bot{top:auto;bottom:3.5%;transform:rotate(180deg)}
+.c .ix.rt{left:auto;right:1%}
 .c .art{position:absolute;inset:0;width:100%;height:100%}
 .c.ok{cursor:pointer;transform:translateY(-10px);box-shadow:0 10px 18px #0007,0 0 0 2px var(--gold)}
 .c.ok:hover,.c.ok:focus-visible{transform:translateY(-22px)}
@@ -304,7 +305,8 @@ const msg=t=>$('msg').textContent=t;
 // ---- ekran ----
 function cardEl(c){const d=document.createElement('div');d.className='c'+(c.s===1||c.s===2?' red':'');
   const ix=`<b>${R[c.r]||c.r}</b><svg fill="currentColor" aria-hidden="true"><use href="#p${c.s}"/></svg>`;
-  d.innerHTML=`<span class="ix">${ix}</span>${artSVG(c)}<span class="ix bot">${ix}</span>`;return d;}
+  d.innerHTML=artSVG(c)+['','rt','bot','bot rt'].map(k=>`<span class="ix ${k}">${ix}</span>`).join(''); // dört köşe: üst üste dururken sol alt da okunur
+  return d;}
 // Kart ortası, 100×142 birim. Sayı kartlarında gerçek destedeki dizilim: [sütun, yükseklik], alt yarıdakiler ters durur
 const PIPS=(()=>{const L=37,M=50,Q=63,y=[25,56,86,117],h=71,u=40.5,a=[[L,y[0]],[Q,y[0]],[L,y[3]],[Q,y[3]]],six=[...a,[L,h],[Q,h]],ten=[...a,[L,y[1]],[Q,y[1]],[L,y[2]],[Q,y[2]]];
   return {2:[[M,y[0]],[M,y[3]]],3:[[M,y[0]],[M,h],[M,y[3]]],4:a,5:[...a,[M,h]],6:six,7:[...six,[M,48]],8:[...six,[M,48],[M,94]],9:[...ten,[M,h]],10:[...ten,[M,u],[M,142-u]]};})();
