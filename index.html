@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batak</title>
+<style>
+:root{--felt:#0f5132;--felt2:#0a3521;--ink:#f3f1e8;--card:#fffdf7;--red:#c0392b;--blk:#1d1d1d;--gold:#e7b84b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% 45%,#1b7a4b 0,var(--felt) 45%,#062417 100%);color:var(--ink);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 30% 30%,#ffffff06 0 1px,transparent 1px 3px)}
+#table{display:grid;grid-template-areas:". top ." "left mid right" ". bottom .";grid-template-columns:1fr 2.2fr 1fr;grid-template-rows:auto 1fr auto;min-height:100vh;min-height:100dvh;gap:8px;padding:12px 16px}
+.seat{text-align:center}
+#s0{grid-area:bottom}#s1{grid-area:right;align-self:center}#s2{grid-area:top}#s3{grid-area:left;align-self:center}
+#mid{grid-area:mid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.name{display:inline-block;font-weight:700;padding:3px 12px;border-radius:999px;background:#0004;transition:background .2s,color .2s}
+.name.turn{background:var(--gold);color:#222;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #e7b84b33}}
+.info{font-size:13px;opacity:.85}
+.hand{display:flex;justify-content:center;flex-wrap:wrap;margin-top:8px;padding-top:12px}
+.c{position:relative;flex:none;width:58px;height:84px;background:linear-gradient(160deg,#fff,var(--card) 60%,#efe8d6);border:1px solid #d6cdb8;border-radius:7px;color:var(--blk);box-shadow:0 2px 6px #0006;margin-left:-16px;user-select:none;transition:transform .15s,box-shadow .15s,filter .2s;font-family:Georgia,'Times New Roman',serif;font-size:16px}
+.c:first-child{margin-left:0}
+.c.red{color:var(--red)}
+.c .ix{position:absolute;top:4px;left:5px;display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:700}
+.c .ix i{font-style:normal;font-size:.85em}
+.c .ix.bot{top:auto;left:auto;bottom:4px;right:5px;transform:rotate(180deg)}
+.c .big{position:absolute;inset:0;display:grid;place-items:center;font-size:1.9em}
+.c .ix{z-index:1}
+.c .face{position:absolute;inset:6% 22%;border:1px solid currentColor;border-radius:3px;overflow:hidden;display:flex}
+.c .face svg{width:100%;height:100%}
+.c.ok{cursor:pointer;transform:translateY(-10px);box-shadow:0 8px 16px #0007,0 0 0 2px var(--gold)}
+.c.ok:hover{transform:translateY(-22px)}
+.c.no{filter:brightness(.55)}
+.backs .c{width:28px;height:40px;margin-left:-19px;border:2px solid #f3e9d2;background:radial-gradient(circle,#c0485a 0 16%,transparent 17%),repeating-linear-gradient(45deg,#7a1f2b 0 4px,#93303d 4px 8px)}
+.backs .c:first-child{margin-left:0}
+.deal{animation:deal calc(.45s*var(--spd,1)) cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i)*35ms*var(--spd,1))}
+@keyframes deal{from{opacity:0;transform:translateY(-160px) rotate(-25deg) scale(.6)}}
+#trick{display:grid;grid-template-areas:". t2 ." "t3 . t1" ". t0 .";grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,86px);gap:4px;align-items:center;justify-items:center;padding:10px;border-radius:50%;background:radial-gradient(circle,#ffffff14,transparent 70%)}
+#trick .c{margin:0}
+#trick .play{animation:play calc(.55s*var(--spd,1)) cubic-bezier(.25,.8,.3,1) backwards}
+@keyframes play{from{transform:translate(var(--fx),var(--fy)) rotate(var(--rot)) scale(.8)}}
+/* bot kartı: arkası dönük çıkar, yolda çevrilir */
+#trick .flip{animation-name:playflip}
+@keyframes playflip{0%{transform:translate(var(--fx),var(--fy)) rotate(var(--rot)) scale(.5)}50%{transform:translate(calc(var(--fx)/2),calc(var(--fy)/2)) scaleX(0)}100%{transform:none}}
+#trick .flip::after{content:"";position:absolute;inset:-1px;border-radius:7px;border:2px solid #f3e9d2;background:radial-gradient(circle,#c0485a 0 16%,transparent 17%),repeating-linear-gradient(45deg,#7a1f2b 0 4px,#93303d 4px 8px);animation:backoff calc(.55s*var(--spd,1)) forwards}
+@keyframes backoff{0%,49%{opacity:1}50%,100%{opacity:0}}
+#trick .best{box-shadow:0 0 0 3px var(--gold),0 0 22px var(--gold);z-index:1}
+#trick .go{animation:go calc(.45s*var(--spd,1)) calc(.5s*var(--spd,1)) ease-in forwards}
+@keyframes go{to{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.5)}}
+.fan{display:flex;height:120px;align-items:flex-end;padding-left:30px}
+.fan .c{width:72px;height:104px;font-size:20px;margin-left:-30px;transform-origin:50% 130%;transform:rotate(var(--r));animation:fan .8s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i)*90ms)}
+.fan .c:hover{transform:rotate(var(--r)) translateY(-12px)}
+@keyframes fan{from{opacity:0;transform:rotate(0) translateY(40px)}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+#intro h1,#intro .sub,.modes,#intro details{animation:up .6s .3s backwards}
+.mode{transition:transform .15s,border-color .15s,background .15s}.mode:hover{transform:translateY(-3px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#status{font-size:14px;text-align:center}
+#msg{min-height:20px;color:var(--gold);font-weight:600;text-align:center}
+#panel{background:#0007;padding:10px 14px;border-radius:10px;text-align:center;max-width:440px}
+#panel:empty{display:none}
+button{background:var(--gold);color:#222;border:0;border-radius:6px;padding:7px 11px;margin:3px;font-weight:700;cursor:pointer;font-size:15px}
+button:focus-visible{outline:2px solid #fff}
+#intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;background:radial-gradient(circle at 50% 35%,var(--felt),var(--felt2));overflow:auto}
+#intro[hidden]{display:none}
+#intro h1{margin:0;font-size:clamp(48px,12vw,88px);letter-spacing:2px}
+#intro h1 span{color:var(--red);text-shadow:0 0 1px #fff}
+#intro .sub{margin:-10px 0 0;opacity:.8}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;width:min(680px,100%)}
+.mode{background:#0006;border:1px solid #ffffff22;border-radius:12px;padding:16px;text-align:left;color:var(--ink);font-weight:400;margin:0}
+.mode:hover,.mode:focus-visible{border-color:var(--gold);background:#0009}
+.mode b{display:block;font-size:19px;color:var(--gold);margin-bottom:4px}
+#intro details{width:min(680px,100%);background:#0005;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.5}
+#intro summary{cursor:pointer;font-weight:700}
+#over{position:fixed;inset:0;z-index:4;background:#000a;display:grid;place-items:center;padding:16px;animation:fade .25s}
+#over[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+#over .box{background:linear-gradient(#124d31,#0b3522);border:1px solid #ffffff22;border-radius:14px;padding:18px;width:min(560px,100%);max-height:90dvh;overflow:auto;text-align:center;box-shadow:0 20px 50px #000a;animation:up .35s}
+#over h2{margin:0 0 12px;color:var(--gold)}
+#tbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}
+#tbl th,#tbl td{padding:6px 4px;border-bottom:1px solid #ffffff1a}
+#tbl small{display:block;opacity:.6;font-size:11px}
+#tbl .pos{color:#8fe3a8}#tbl .neg{color:#ff8a80}
+#tbl .tot td{font-weight:700;font-size:16px;border-bottom:0}
+#bar{position:fixed;top:8px;right:8px;z-index:6;display:flex;gap:6px}
+#bar button{background:#0006;color:var(--ink);font-size:18px;border-radius:50%;width:40px;height:40px;padding:0;margin:0}
+#bar button[hidden]{display:none}
+#trumpBadge{position:fixed;top:8px;left:8px;z-index:3;background:#0007;border:1px solid #ffffff22;border-radius:12px;padding:5px 12px;text-align:center;line-height:1}
+#trumpBadge[hidden]{display:none}
+#trumpBadge small{display:block;font-size:10px;letter-spacing:2px;opacity:.7}
+#trumpBadge b{font-size:30px;color:#fff}#trumpBadge b.red{color:#ff6b5e}
+#trumpBadge.flash{animation:flash 1s}
+@keyframes flash{30%{transform:scale(1.35);box-shadow:0 0 24px var(--gold)}}
+.c.hint{box-shadow:0 0 0 3px #7fd3ff,0 0 18px #7fd3ff;transform:translateY(-24px)}
+#lastPop{position:fixed;top:56px;right:8px;z-index:6;background:#000c;border-radius:12px;padding:10px;display:grid;grid-template-areas:". t2 ." "t3 . t1" ". t0 .";gap:2px;animation:fade .2s}
+#lastPop[hidden]{display:none}
+#lastPop .c{margin:0;width:42px;height:60px;font-size:13px}
+#lastPop .best{box-shadow:0 0 0 2px var(--gold)}
+#resume{font-size:18px;padding:10px 22px;border-radius:12px;box-shadow:0 6px 18px #0006;animation:up .6s .2s backwards}
+#resume[hidden]{display:none}
+#resume small{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:2px}
+.opts{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:14px;animation:up .6s .3s backwards}
+.seg{display:inline-flex;background:#0006;border-radius:8px;padding:3px;margin-left:6px}
+.seg button{background:transparent;color:var(--ink);margin:0;padding:5px 10px;font-size:14px}
+.seg button.on{background:var(--gold);color:#222}
+/* telefon: elindeki 13 kart tek sıraya sığar, yan oyuncular küçülür */
+@media (max-width:600px){
+  #table{grid-template-columns:.6fr 2fr .6fr;padding:8px;gap:4px}
+  .hand{flex-wrap:nowrap}
+  .c{width:42px;height:60px;font-size:13px;margin-left:min(-10px,calc((100vw - 74px)/12 - 42px))}
+  .c .big{font-size:18px}
+  .backs .c{width:18px;height:28px;margin-left:-14px}
+  #s1 .info,#s3 .info{font-size:11px}
+  .name{padding:2px 8px;font-size:14px}
+  #trick{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,62px)}
+  #trick .c{width:42px;height:60px}
+  button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="fan" id="fan"></div>
+  <h1>♠ Batak <span>♥</span></h1>
+  <p class="sub">3 bilgisayara karşı klasik Türk kâğıt oyunu</p>
+  <button id="resume" hidden></button>
+  <div class="modes">
+    <button class="mode" data-v="ihale"><b>İhaleli</b>En yüksek sözü veren kozu seçer. En az 5.</button>
+    <button class="mode" data-v="koz"><b>Koz Maça</b>Koz hep maça. Herkes kaç el alacağını söyler.</button>
+    <button class="mode" data-v="esli"><b>Eşli</b>Karşındaki eşin. İhaleli oynanır, en az 7.</button>
+  </div>
+  <div class="opts">
+    <div>Zorluk<span class="seg" data-k="diff"><button data-v="kolay">Kolay</button><button data-v="orta">Orta</button><button data-v="zor">Zor</button></span></div>
+    <div>Hız<span class="seg" data-k="spd"><button data-v="yavas">Yavaş</button><button data-v="normal">Normal</button><button data-v="hizli">Hızlı</button></span></div>
+  </div>
+  <details>
+    <summary>Nasıl oynanır?</summary>
+    <ul>
+      <li>Herkese 13 kart dağıtılır. Kim büyük kartı atarsa eli o alır, koz her rengi keser.</li>
+      <li>Yerdeki renkten varsa onu atmak zorundasın, yükseltebiliyorsan yükseltmelisin.</li>
+      <li>O renk yoksa koz atmalısın. Koz yere düşmeden kozla başlanamaz.</li>
+      <li>Sözünü tutarsan aldığın el × 10 puan, batarsan sözün × 10 eksi.</li>
+      <li>Oynayabileceğin kartlar yukarı kalkar, tıklayıp at.</li>
+    </ul>
+  </details>
+</div>
+<div id="bar">
+  <button id="hintBtn" hidden title="İpucu" aria-label="İpucu">💡</button>
+  <button id="lastBtn" hidden title="Son eli gör" aria-label="Son eli gör">↺</button>
+  <button id="mute" aria-label="Sesi aç/kapat">🔊</button>
+</div>
+<div id="lastPop" hidden></div>
+<div id="trumpBadge" hidden><small>KOZ</small><b></b></div>
+<div id="over" hidden><div class="box"><h2></h2><table id="tbl"></table><div class="btns"></div></div></div>
+<div id="table">
+  <div class="seat" id="s2"><div class="name"></div><div class="info"></div><div class="hand backs"></div></div>
+  <div class="seat" id="s3"><div class="name"></div><div class="info"></div><div class="hand backs"></div></div>
+  <div id="mid"><div id="status"></div><div id="trick"></div><div id="msg"></div><div id="panel"></div></div>
+  <div class="seat" id="s1"><div class="name"></div><div class="info"></div><div class="hand backs"></div></div>
+  <div class="seat" id="s0"><div class="name"></div><div class="info"></div><div class="hand"></div></div>
+</div>
+<script>
+const S=['♠','♥','♦','♣'], R={11:'J',12:'Q',13:'K',14:'A'};
+const MODES={ihale:'İhaleli',koz:'Koz Maça',esli:'Eşli (ihaleli)'};
+const $=id=>document.getElementById(id);
+// ---- ayarlar: zorluk (botun rastgele oynama oranı) ve oyun hızı ----
+const SPD={yavas:1.4,normal:1,hizli:.55},RAND={kolay:.6,orta:.2,zor:0};
+let OPT={diff:'orta',spd:'normal'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('batak-opt')||'{}'));}catch{}
+if(!(OPT.spd in SPD))OPT.spd='normal';if(!(OPT.diff in RAND))OPT.diff='orta';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms*SPD[OPT.spd]));
+let G={mode:null,scores:[0,0,0,0],dealer:3,hands:[[],[],[],[]],taken:[0,0,0,0],bids:[null,null,null,null],trick:[]};
+
+const HANDS=8; // bir oyun kaç el sürer
+
+// ---- ses: dosya yok, tarayıcı sesi kendisi üretir ----
+let AC=null,muted=false;try{muted=localStorage.getItem('batak-mute')==='1';}catch{}
+function tone(f,t,d,type='sine',vol=.15){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);}
+function noise(t,d,vol,freq){const b=AC.createBuffer(1,AC.sampleRate*d|0,AC.sampleRate),a=b.getChannelData(0);
+  for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;
+  s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start(t);}
+function sfx(k){if(muted)return;try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume();}catch{return;}const t=AC.currentTime;
+  if(k==='card')noise(t,.09,.35,3000);
+  else if(k==='deal')for(let i=0;i<13;i++)noise(t+i*.035,.05,.15,3500);
+  else if(k==='trump'){noise(t,.1,.35,1500);tone(110,t,.3,'triangle',.25);}
+  else if(k==='win'){tone(660,t,.15);tone(880,t+.1,.25);}
+  else if(k==='turn')tone(990,t,.12,'sine',.07);
+  else if(k==='end')[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.12,.35));
+  else if(k==='fail')[392,330,262].forEach((f,i)=>tone(f,t+i*.15,.4,'triangle',.12));}
+const muteBtn=$('mute');muteBtn.textContent=muted?'🔇':'🔊';
+muteBtn.onclick=()=>{muted=!muted;muteBtn.textContent=muted?'🔇':'🔊';try{localStorage.setItem('batak-mute',muted?'1':'0');}catch{}};
+
+const names=()=>G.mode==='esli'?['Sen','Sağ','Eşin','Sol']:['Sen','Sağ','Karşı','Sol'];
+
+// ---- kurallar ----
+function deck(){const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({s,r});
+  for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}return d;}
+const sortH=h=>h.sort((a,b)=>a.s-b.s||b.r-a.r);
+
+function winner(trick,trump){let best=trick[0];
+  for(const t of trick){if((t.c.s===best.c.s&&t.c.r>best.c.r)||(t.c.s===trump&&best.c.s!==trump))best=t;}
+  return best;}
+
+// Batak kuralı: renge uy ve yükselt; renk yoksa koz at (yükseltebiliyorsan yükselt); koz açılmadan koz ile başlanmaz
+function legal(hand,trick,trump,broken){
+  if(!trick.length){const non=hand.filter(c=>c.s!==trump);return (broken||!non.length)?hand:non;}
+  const led=trick[0].c.s, win=winner(trick,trump).c;
+  const same=hand.filter(c=>c.s===led);
+  if(same.length){if(win.s!==led)return same;const hi=same.filter(c=>c.r>win.r);return hi.length?hi:same;}
+  const tr=hand.filter(c=>c.s===trump);
+  if(tr.length){if(win.s!==trump)return tr;const hi=tr.filter(c=>c.r>win.r);return hi.length?hi:tr;}
+  return hand;}
+
+// ---- botlar ----
+// ponytail: kaba el tahmini, daha akıllı bot gerekirse buradan geliştir
+function est(h,trump){let e=0;const trumps=h.filter(c=>c.s===trump).length;
+  for(let s=0;s<4;s++){const cs=h.filter(c=>c.s===s),has=r=>cs.some(c=>c.r===r);
+    if(has(14))e++; if(has(13)&&cs.length>=2)e+=.7; if(has(12)&&cs.length>=3)e+=.4;
+    if(s===trump)e+=Math.max(0,cs.length-3);
+    else if(trumps>=3&&cs.length<=1)e+=cs.length?.5:1;}
+  return e;}
+const bestTrump=h=>[0,1,2,3].reduce((a,b)=>est(h,b)>est(h,a)?b:a);
+function botBidIhale(p,cur,holder){
+  if(G.mode==='esli'&&holder===(p+2)%4)return 0;
+  const h=G.hands[p];let e=est(h,bestTrump(h));if(G.mode==='esli')e+=2;
+  return Math.floor(e)>=cur+1&&cur<13?cur+1:0;}
+const lowest=a=>a.slice().sort((x,y)=>(x.s===G.trump)-(y.s===G.trump)||x.r-y.r)[0];
+// Dost: eşli modda karşıdaki; ihalelide ihaleyi almayan üç kişi birbirinin dostu (ihaleyi batırmak için)
+const ally=(p,q)=>p===q||(G.mode==='esli'&&q===(p+2)%4)
+  ||(G.mode==='ihale'&&G.bidder!=null&&p!==G.bidder&&q!==G.bidder);
+// Kart sayma: kendinden büyük kartların hepsi oynandıysa ya da elindeyse "usta" karttır
+function isMaster(c,h){for(let r=c.r+1;r<=14;r++)
+  if(!G.played.some(x=>x.s===c.s&&x.r===r)&&!h.some(x=>x.s===c.s&&x.r===r))return false;return true;}
+// rakip bu renkte boşsa ve elinde koz olabilirse çakar
+const canRuff=(q,s)=>s!==G.trump&&G.void[q][s]&&!G.void[q][G.trump];
+// Atılacak kart: koz ve usta kartları sakla, en kısa renkten en küçüğü at (renk boşaltıp sonra koz çakmak için)
+function dump(p,opts){const h=G.hands[p],len=s=>h.filter(c=>c.s===s).length;
+  const pool=opts.filter(c=>c.s!==G.trump&&!isMaster(c,h)),a=pool.length?pool:opts;
+  return a.slice().sort((x,y)=>(x.s===G.trump)-(y.s===G.trump)||len(x.s)-len(y.s)||x.r-y.r)[0];}
+function lead(p,opts){const h=G.hands[p],T=G.trump;
+  const foes=[1,2,3].map(k=>(p+k)%4).filter(q=>!ally(p,q));
+  const trumpsOut=13-G.played.filter(c=>c.s===T).length-h.filter(c=>c.s===T).length;
+  const mt=opts.find(c=>c.s===T&&isMaster(c,h));
+  // ihaleyi alan taraf (veya koz maçada herkes) usta kozla rakibin kozlarını çeker
+  if(mt&&trumpsOut>0&&(G.mode==='koz'||ally(p,G.bidder)))return mt;
+  const safe=opts.filter(c=>c.s!==T&&!foes.some(q=>canRuff(q,c.s)));
+  const ms=safe.filter(c=>isMaster(c,h));if(ms.length)return ms[0];
+  return safe.length?dump(p,safe):lowest(opts);}
+function botPlay(p,opts){const h=G.hands[p],T=G.trump,n=G.trick.length;
+  if(!n)return lead(p,opts);
+  const led=G.trick[0].c.s,w=winner(G.trick,T);
+  const foes=[1,2,3].slice(0,3-n).map(k=>(p+k)%4).filter(q=>!ally(p,q));
+  const sure=c=>isMaster(c,h)&&(c.s===T||!foes.some(q=>canRuff(q,led)));
+  if(w.p!==p&&ally(p,w.p)&&(!foes.length||sure(w.c)))return dump(p,opts); // eşin alıyor, kart harcama
+  const beats=opts.filter(c=>winner([...G.trick,{p,c}],T).p===p);
+  if(!beats.length)return dump(p,opts);
+  if(!foes.length)return lowest(beats);                 // son oyuncu: en ucuz kazanan
+  const s=beats.filter(sure);if(s.length)return lowest(s); // kesin kazanan
+  if(led!==T&&beats[0].s===T)return lowest(beats);      // koz çak
+  return n>=2?lowest(beats):dump(p,opts);}
+// zorluğa göre bazen rastgele geçerli kart (botPlay saf kalır: ipucu ve testler onu kullanır)
+const botMove=(p,opts)=>Math.random()<RAND[OPT.diff]?opts[Math.random()*opts.length|0]:botPlay(p,opts);
+
+// ---- oyuncu girişi ----
+function panel(html,on){const el=$('panel');el.innerHTML=html;
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.innerHTML='';on(b);});}
+const askBid=(min,max,canPass,label)=>new Promise(res=>{let h=`<div>${label}</div>`;
+  for(let i=min;i<=max;i++)h+=`<button data-v="${i}">${i}</button>`;
+  if(canPass)h+='<button data-v="0">Pas</button>';panel(h,b=>res(+b.dataset.v));});
+const askTrump=()=>new Promise(res=>{let h='<div>Kozu seç</div>';
+  S.forEach((s,i)=>h+=`<button data-v="${i}" style="font-size:20px;${i===1||i===2?'color:#c0392b':''}">${s}</button>`);
+  panel(h,b=>res(+b.dataset.v));});
+const askCard=opts=>new Promise(res=>{sfx('turn');G.legal=opts;$('hintBtn').hidden=false;
+  G.pick=c=>{G.legal=null;G.pick=null;G.hint=null;$('hintBtn').hidden=true;res(c);};render();});
+$('hintBtn').onclick=()=>{if(G.legal){G.hint=botPlay(0,G.legal);render();}};
+$('lastBtn').onclick=()=>{const pop=$('lastPop');if(!pop.hidden||!G.last){pop.hidden=true;return;}
+  pop.innerHTML='';G.last.forEach(t=>{const el=cardEl(t.c);el.style.gridArea='t'+t.p;if(t.p===G.lastW)el.classList.add('best');pop.appendChild(el);});
+  pop.hidden=false;};
+$('lastPop').onclick=()=>$('lastPop').hidden=true;
+const msg=t=>$('msg').textContent=t;
+
+// ---- ekran ----
+function cardEl(c){const d=document.createElement('div');d.className='c'+(c.s===1||c.s===2?' red':'');
+  const ix=`${R[c.r]||c.r}<i>${S[c.s]}</i>`,mid=c.r>=11&&c.r<=13?`<span class="face">${faceSVG(c)}</span>`:`<span class="big">${S[c.s]}</span>`;
+  d.innerHTML=`<span class="ix">${ix}</span>${mid}<span class="ix bot">${ix}</span>`;return d;}
+// Resimli kart: yarım figür çizilir, alt yarı 180° döndürülmüş kopyası (gerçek iskambil gibi)
+function faceSVG(c){const red=c.s===1||c.s===2,col=red?'#b03a2e':'#23395d',gold='#e7b84b',hair='#6b3e1e';
+  const hat={13:`<polygon points="13,10 14,3 17,7 20,2 23,7 26,3 27,10" fill="${gold}" stroke="#7a5a12" stroke-width=".6"/>`,
+    12:`<ellipse cx="20" cy="15" rx="7.5" ry="8.5" fill="${hair}"/><polygon points="15,9 17,5.5 20,8 23,5.5 25,9" fill="${gold}"/>`,
+    11:`<path d="M13,11 Q20,1 27,11 Z" fill="${col}"/><path d="M25,6 q5,-4 7,1" stroke="${gold}" stroke-width="1.2" fill="none"/>`}[c.r];
+  const beard=c.r===13?`<path d="M15.5,15 Q20,25 24.5,15 Z" fill="#8a5a2b"/>`:'';
+  const half=`${c.r===12?hat:''}<path d="M7,30 Q8,21 14,20 L26,20 Q32,21 33,30 Z" fill="${col}"/>
+    <path d="M14,20 L20,26 L26,20" stroke="${gold}" stroke-width="1.2" fill="none"/>
+    <circle cx="20" cy="14" r="5.2" fill="#f4d3b0"/>${beard}${c.r!==12?hat:''}
+    <circle cx="18.2" cy="13.5" r=".6" fill="#222"/><circle cx="21.8" cy="13.5" r=".6" fill="#222"/>
+    <text x="20" y="29.5" font-size="6" text-anchor="middle" fill="${gold}">${S[c.s]}</text>`;
+  return `<svg viewBox="0 0 40 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="40" height="60" fill="#f7f1e1"/>
+    <g>${half}</g><g transform="rotate(180 20 30)">${half}</g><line x1="0" y1="30" x2="40" y2="30" stroke="${col}" stroke-opacity=".35" stroke-width=".6"/></svg>`;}
+const V=[[0,150],[170,0],[0,-150],[-170,0]]; // masada her koltuğun yönü (animasyon için)
+function render(){const N=names();
+  for(let p=0;p<4;p++){const s=$('s'+p),nm=s.querySelector('.name');
+    nm.textContent=N[p]+(G.bidder===p?' ⭐':'');nm.className='name'+(G.turn===p?' turn':'');
+    s.querySelector('.info').textContent=`Puan ${G.scores[p]} · Söz ${G.bids[p]??'-'} · Aldı ${G.taken[p]}`;
+    const hd=s.querySelector('.hand');hd.innerHTML='';
+    G.hands[p].forEach((c,i)=>{
+      const el=p?Object.assign(document.createElement('div'),{className:'c'}):cardEl(c);
+      if(G.anim){el.classList.add('deal');el.style.setProperty('--i',i);}
+      if(!p&&G.legal){if(G.legal.includes(c)){el.classList.add('ok');if(G.hint===c)el.classList.add('hint');el.onclick=()=>{G.from=el.getBoundingClientRect();G.pick(c);};}else el.classList.add('no');}
+      hd.appendChild(el);});}
+  // masadaki kartlar yeniden çizilmez, yoksa uçuş animasyonu yarıda kesilir
+  const tr=$('trick');if(!G.trick.length)tr.innerHTML='';
+  G.trick.forEach(t=>{let el=t.c._el;const st=(k,v)=>el.style.setProperty(k,v+'px');
+    if(!el){el=t.c._el=cardEl(t.c);el.style.gridArea='t'+t.p;tr.appendChild(el);
+      // yeni kart: oyuncunun elinden masadaki yerine uçar
+      const to=el.getBoundingClientRect(),from=(!t.p&&G.from)||$('s'+t.p).querySelector('.hand').getBoundingClientRect();
+      st('--fx',from.left+from.width/2-to.left-to.width/2);st('--fy',from.top+from.height/2-to.top-to.height/2);
+      el.style.setProperty('--rot',(t.p%2?90:0)+Math.random()*24-12+'deg');
+      el.classList.add('play');if(t.p)el.classList.add('flip');}
+    if(G.collect!=null){const w=G.collect;if(t.p===w)el.classList.add('best');el.classList.add('go');st('--tx',V[w][0]*1.4);st('--ty',V[w][1]*1.4);}});
+  const tb=$('trumpBadge'),tbb=tb.querySelector('b');tb.hidden=G.trump==null;
+  if(G.trump!=null){tbb.textContent=S[G.trump];tbb.className=G.trump===1||G.trump===2?'red':'';}
+  $('status').textContent=G.mode?`${MODES[G.mode]} · Koz: ${G.trump==null?'?':S[G.trump]}`+(G.bid?` · İhale: ${G.bid}`:'')+` · El ${G.hand}/${HANDS}`:'';}
+
+// ---- akış ----
+async function auction(start){
+  const min=G.mode==='esli'?7:5;let cur=min-1,who=null;const out=[0,0,0,0];let p=start;
+  for(;;){const active=[0,1,2,3].filter(i=>!out[i]);
+    if(!active.length||(who!==null&&active.length===1))break;
+    if(!out[p]&&p!==who){
+      G.turn=p;render();
+      const b=p===0?await askBid(cur+1,13,true,'İhale: kaç el alırsın?'):(await sleep(500),botBidIhale(p,cur,who));
+      if(b){cur=b;who=p;G.bids[p]=b;}else{out[p]=1;G.bids[p]='Pas';}
+      render();}
+    p=(p+1)%4;}
+  if(who===null){who=G.dealer;cur=min;G.bids[who]=min;msg(`Herkes pas, ${names()[who]} ${min} ile zorunlu aldı`);}
+  G.bidder=who;G.bid=cur;
+  G.trump=who===0?await askTrump():bestTrump(G.hands[who]);
+  msg(`${names()[who]} ${cur} ile aldı, koz ${S[G.trump]}`);render();await sleep(900);}
+
+// ---- kayıt: her turun (4 kart) başında durum saklanır; sayfa kapanırsa o turun başından devam edilir ----
+const SAVE='batak-save';
+function saveGame(extra){try{localStorage.setItem(SAVE,JSON.stringify(
+  {mode:G.mode,scores:G.scores,hist:G.hist,hand:G.hand,dealer:G.dealer,...extra},(k,v)=>k==='_el'||k==='_p'?undefined:v));}catch{}}
+function loadGame(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.mode in MODES&&s.hand>=1&&s.hand<=HANDS?s:null;}catch{return null;}}
+const clearSave=()=>{try{localStorage.removeItem(SAVE);}catch{}};
+
+async function round(rs){let lead,t0=0;
+  if(rs){Object.assign(G,{hands:rs.hands,taken:rs.taken,bids:rs.bids,trump:rs.trump,bidder:rs.bidder,bid:rs.bid,
+      broken:rs.broken,played:rs.played,void:rs.void,trick:[],turn:null});lead=rs.lead;t0=rs.t;
+    msg('Oyun kaldığı yerden devam ediyor');G.anim=true;render();G.anim=false;sfx('deal');await sleep(900);
+  }else{
+  const d=deck();G.hands=[0,1,2,3].map(i=>sortH(d.slice(i*13,i*13+13)));
+  Object.assign(G,{taken:[0,0,0,0],bids:[null,null,null,null],trump:null,bidder:null,bid:null,trick:[],broken:false,played:[],void:[0,1,2,3].map(()=>[0,0,0,0])});
+  G.dealer=(G.dealer+1)%4;lead=(G.dealer+1)%4;msg('');G.anim=true;render();G.anim=false;sfx('deal');await sleep(900);
+  if(G.mode==='koz'){G.trump=0;
+    for(let k=0;k<4;k++){const p=(lead+k)%4;G.turn=p;render();
+      G.bids[p]=p===0?await askBid(1,13,false,'Koz maça: kaç el alırsın?'):(await sleep(500),Math.max(1,Math.round(est(G.hands[p],0))));}
+  }else{await auction(lead);lead=G.bidder;}}
+  for(let t=t0;t<13;t++){
+    saveGame({phase:'play',t,lead,hands:G.hands,taken:G.taken,bids:G.bids,trump:G.trump,bidder:G.bidder,bid:G.bid,broken:G.broken,played:G.played,void:G.void});
+    G.trick=[];
+    for(let k=0;k<4;k++){const p=(lead+k)%4;G.turn=p;render();
+      const opts=legal(G.hands[p],G.trick,G.trump,G.broken);
+      const c=p===0?await askCard(opts):(await sleep(650),botMove(p,opts));
+      if(c.s===G.trump&&!G.broken){const tb=$('trumpBadge');tb.classList.remove('flash');void tb.offsetWidth;tb.classList.add('flash');}
+      if(G.trick.length&&c.s!==G.trick[0].c.s){G.void[p][G.trick[0].c.s]=1;if(c.s!==G.trump)G.void[p][G.trump]=1;}
+      G.hands[p].splice(G.hands[p].indexOf(c),1);G.trick.push({p,c});G.played.push(c);if(c.s===G.trump)G.broken=true;
+      sfx(c.s===G.trump&&G.trick[0].c.s!==G.trump?'trump':'card');render();}
+    await sleep(400);
+    const w=winner(G.trick,G.trump).p;G.taken[w]++;G.turn=null;G.collect=w;msg(`${names()[w]} eli aldı`);if(w===0||(G.mode==='esli'&&w===2))sfx('win');render();G.last=G.trick.slice();G.lastW=w;$('lastBtn').hidden=false;await sleep(1100);G.collect=null;lead=w;}
+  G.trick=[];const add=score();render();return add;}
+
+// Puan (×10): söz/ihale tutarsa alınan el ×10, batarsa −söz ×10; ihalede diğerleri aldığı el ×10
+function score(){const t=G.taken,add=[0,0,0,0];
+  if(G.mode==='koz')for(let p=0;p<4;p++)add[p]=t[p]>=G.bids[p]?t[p]*10:-G.bids[p]*10;
+  else if(G.mode==='ihale')for(let p=0;p<4;p++)add[p]=p!==G.bidder?t[p]*10:t[p]>=G.bid?t[p]*10:-G.bid*10;
+  else{const team=p=>t[p]+t[(p+2)%4],bt=G.bidder%2;
+    for(let p=0;p<4;p++)add[p]=p%2!==bt?team(p)*10:team(p)>=G.bid?team(p)*10:-G.bid*10;}
+  add.forEach((a,p)=>G.scores[p]+=a);
+  return add;}
+
+// El sonu puan tablosu; son elde kazananı ilan eder
+function showTable(last){const N=names(),o=$('over');
+  let h='<tr><th>El</th>'+N.map(n=>`<th>${n}</th>`).join('')+'</tr>';
+  G.hist.forEach((r,i)=>{h+=`<tr><td>${i+1}</td>`+r.add.map((a,p)=>
+    `<td class="${a<0?'neg':'pos'}">${a>0?'+':''}${a}<small>söz ${r.bids[p]??'-'} · aldı ${r.taken[p]}</small></td>`).join('')+'</tr>';});
+  $('tbl').innerHTML=h+'<tr class="tot"><td>Toplam</td>'+G.scores.map(s=>`<td>${s}</td>`).join('')+'</tr>';
+  let title=`El ${G.hand}/${HANDS} bitti`;
+  if(last){const best=Math.max(...G.scores),ws=[0,1,2,3].filter(p=>G.scores[p]===best),me=ws.includes(0);
+    title=me?(G.mode==='esli'?'🏆 Takımınız kazandı!':'🏆 Kazandın!'):`${ws.map(p=>N[p]).join(' & ')} kazandı`;sfx(me?'end':'fail');}
+  o.querySelector('h2').textContent=title;
+  o.querySelector('.btns').innerHTML=(last?'<button data-v="y">Yeni Oyun</button>':'<button data-v="n">Sonraki El</button>')+'<button data-v="m">Ana Sayfa</button>';
+  o.hidden=false;
+  return new Promise(res=>o.querySelectorAll('.btns button').forEach(b=>b.onclick=()=>{o.hidden=true;res(b.dataset.v);}));}
+
+async function game(res){if(!res){G.hist=[];G.scores=[0,0,0,0];clearSave();}
+  for(G.hand=res?res.hand:1;G.hand<=HANDS;G.hand++){
+    const add=await round(res&&res.phase==='play'?res:null);res=null;
+    G.hist.push({bids:[...G.bids],taken:[...G.taken],add});
+    const last=G.hand===HANDS;
+    if(last)clearSave();else saveGame({phase:'next',hand:G.hand+1}); // eller arasında: sonraki el yeni dağıtımla başlar
+    const v=await showTable(last);
+    if(v==='m')return start();
+    if(v==='y')return game();}}
+function start(){G.scores=[0,0,0,0];G.mode=null;G.trump=null;G.last=null;
+  ['lastBtn','hintBtn','lastPop'].forEach(id=>$(id).hidden=true);
+  const s=loadGame(),rb=$('resume');rb.hidden=!s;
+  if(s)rb.innerHTML=`▶ Devam Et<small>${MODES[s.mode]} · El ${s.hand}/${HANDS} · Puanın ${s.scores[0]}</small>`;G.hands=[[],[],[],[]];G.trick=[];render();$('over').hidden=true;$('intro').hidden=false;}
+[[0,14],[1,13],[2,12],[3,11],[0,10]].forEach(([s,r],i)=>{const el=cardEl({s,r});
+  el.style.setProperty('--r',(i-2)*12+'deg');el.style.setProperty('--i',i);$('fan').appendChild(el);});
+function syncOpts(){document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',OPT[s.dataset.k]===b.dataset.v)));
+  document.documentElement.style.setProperty('--spd',SPD[OPT.spd]);try{localStorage.setItem('batak-opt',JSON.stringify(OPT));}catch{}}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{OPT[b.parentElement.dataset.k]=b.dataset.v;syncOpts();});
+syncOpts();
+$('resume').onclick=()=>{const s=loadGame();if(!s)return start();
+  Object.assign(G,{mode:s.mode,scores:s.scores,hist:s.hist||[],dealer:s.dealer});$('intro').hidden=true;game(s);};
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{$('intro').hidden=true;G.mode=b.dataset.v;game();});
+
+// ---- kendi kendine test (konsolda hata yoksa kurallar sağlam) ----
+(function selfTest(){const C=(s,r)=>({s,r});const tr=[{p:1,c:C(1,10)}];
+  let o=legal([C(1,5),C(1,12),C(0,3)],tr,0,false);console.assert(o.length===1&&o[0].r===12,'renge uy + yükselt');
+  o=legal([C(2,5),C(0,3)],tr,0,false);console.assert(o.length===1&&o[0].s===0,'renk yoksa koz');
+  console.assert(legal([C(0,14),C(1,2)],[],0,false).length===1,'koz açılmadan kozla başlanmaz');
+  console.assert(winner([{p:0,c:C(1,14)},{p:1,c:C(0,2)}],0).p===1,'koz alır');
+  G.mode='esli';G.taken=[3,1,4,5];G.bidder=0;G.bid=7;const a=score();console.assert(a[0]===70&&a[2]===70&&a[1]===60,'eşli puan');
+  // bot: son oyuncu en ucuz kazananı oynar; eşi kesin alıyorsa küçük atar
+  Object.assign(G,{mode:'ihale',trump:0,played:[],void:[0,1,2,3].map(()=>[0,0,0,0])});
+  G.trick=[{p:0,c:C(1,10)},{p:1,c:C(1,3)},{p:2,c:C(1,4)}];G.hands[3]=[C(1,11),C(1,14),C(2,2)];
+  console.assert(botPlay(3,legal(G.hands[3],G.trick,0,false)).r===11,'ucuz kazanan');
+  G.mode='esli';G.trick=[{p:0,c:C(2,14)},{p:1,c:C(1,14)}];G.hands[2]=[C(3,13),C(3,2)];
+  console.assert(botPlay(2,G.hands[2]).r===2,'eş alırken küçük at');
+  G.mode='ihale';G.bidder=1;console.assert(botPlay(2,G.hands[2]).r===2,'ihalede ihaleye karşı olan dost');G.bidder=null;
+  G.trick=[];G.hands[3]=[];G.hands[2]=[];
+  G.mode=null;G.scores=[0,0,0,0];G.taken=[0,0,0,0];G.bidder=null;G.bid=null;})();
+start();
+</script>
+</body>
+</html>
